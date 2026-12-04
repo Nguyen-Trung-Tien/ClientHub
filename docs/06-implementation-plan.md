@@ -47,6 +47,6 @@ Tài liệu này chia lộ trình triển khai mã nguồn thành **4 Phase** tu
 
 | Task | Mô tả & File đầu ra | Definition of Done (DoD) | Kiểm thử |
 | :--- | :--- | :--- | :--- |
-| **4.1 Contract & i18n Sync Audit** | Chạy `node .agents/skills/contract-sync-audit/scripts/audit-contract.mjs` kiểm tra 100% `errorCode` và `messages/vi.json` <-> `messages/en.json`. | 0 missing key, 0 orphan errorCode, 0 hardcoded text trong JSX. | Automated script exit code `0`. |
+| **4.1 Contract, i18n & Cross-Check Audit** | Chạy `node .agents/skills/i18n-sync-manager/scripts/audit-contract.mjs` kiểm tra 100% `errorCode`, `messages/vi.json` <-> `messages/en.json`, tên bảng DB và đường dẫn tài liệu. | 0 missing key, 0 orphan errorCode, 0 hardcoded text trong JSX, 0 broken path. | Automated script exit code `0`. |
 | **4.2 E2E Workflow Tests** | Viết bộ E2E test luồng chuẩn: Admin tạo Project -> PM tạo Milestone & Deliverable -> Member submit -> PM publish -> Client request changes -> Member v2 -> Client approve -> Verify locked. | Toàn bộ luồng E2E pass 100% không flaky. | `pnpm test:e2e` pass. |
 | **4.3 Security & Performance Check** | Kiểm tra rate limiting, Helmet headers, không lộ stacktrace/token trong log, kiểm tra P95 API `< 200ms` với dữ liệu seed lớn. | Không có lỗ hổng IDOR, XSS, Path Traversal; `tsc --noEmit` & `lint` 0 lỗi ở cả 2 repo. | Security checklist & Typecheck/Lint pass. |

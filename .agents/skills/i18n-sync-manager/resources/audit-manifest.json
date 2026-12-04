@@ -1,0 +1,40 @@
+{
+  "requiredDocs": [
+    "AGENTS.md",
+    "docs/01-prd-requirements.md",
+    "docs/02-system-architecture.md",
+    "docs/03-database-design.md",
+    "docs/04-api-contract.md",
+    "docs/05-design-system-and-ux.md",
+    "docs/06-implementation-plan.md"
+  ],
+  "requiredRules": [
+    ".agents/rules/01-clean-code-ts.md",
+    ".agents/rules/02-ui-ux-standards.md",
+    ".agents/rules/03-backend-security-db.md"
+  ],
+  "requiredSkills": [
+    "backend-module-builder",
+    "frontend-ui-builder",
+    "i18n-sync-manager"
+  ],
+  "requiredSkillSubdirs": [
+    "references",
+    "scripts",
+    "examples",
+    "resources"
+  ],
+  "requiredTables": [
+    "users",
+    "refresh_tokens",
+    "projects",
+    "project_members",
+    "milestones",
+    "deliverables",
+    "deliverable_versions",
+    "deliverable_attachments",
+    "comments",
+    "notifications",
+    "audit_logs"
+  ]
+}

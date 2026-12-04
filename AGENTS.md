@@ -22,9 +22,9 @@ ClientHub/
 │   │   ├── 02-ui-ux-standards.md
 │   │   └── 03-backend-security-db.md
 │   └── skills/                     # Bộ kỹ năng thực thi theo quy trình chuẩn
-│       ├── nestjs-drizzle-module/  # Scaffold & triển khai module Backend + RBAC/IDOR + Transaction
-│       ├── nextjs-ui-feature/      # Triển khai UI Feature + TanStack Query + Motion + next-intl
-│       └── contract-sync-audit/    # Script kiểm tra đồng bộ ErrorCode / i18n / Schema / API
+│       ├── backend-module-builder/ # Scaffold & triển khai module Backend + RBAC/IDOR + Transaction
+│       ├── frontend-ui-builder/    # Triển khai UI Feature + TanStack Query + Motion + next-intl
+│       └── i18n-sync-manager/      # Đồng bộ ErrorCode / i18n (vi/en) & Cross-Check tài liệu/contract
 ├── backend/                        # NestJS 11 (Fastify) + Drizzle ORM + PostgreSQL 16+
 └── frontend/                       # Next.js 15/16 (App Router, React 19) + Tailwind v4 + shadcn/ui
 ```
@@ -37,11 +37,11 @@ Trước khi viết bất kỳ dòng code nào, Agent **PHẢI** đọc đúng t
 
 | Loại tác vụ | Tài liệu `docs/` bắt buộc đọc | Rules bắt buộc | Skill nên kích hoạt |
 | :--- | :--- | :--- | :--- |
-| **Khởi tạo dự án / Hạ tầng** | `02-system-architecture.md`, `06-implementation-plan.md` | `01`, `03` | `nestjs-drizzle-module`, `nextjs-ui-feature` |
-| **Database / Migration / Seed** | `03-database-design.md`, `01-prd-requirements.md` | `03` | `nestjs-drizzle-module` |
-| **Backend API / Auth / SSE / Upload** | `02-system-architecture.md`, `03-database-design.md`, `04-api-contract.md` | `01`, `03` | `nestjs-drizzle-module`, `contract-sync-audit` |
-| **Frontend Layout / Component / Page** | `05-design-system-and-ux.md`, `04-api-contract.md`, `01-prd-requirements.md` | `01`, `02` | `nextjs-ui-feature` |
-| **i18n / Error Mapping / Audit cuối Phase** | `04-api-contract.md`, `05-design-system-and-ux.md` | `01`, `02`, `03` | `contract-sync-audit` |
+| **Khởi tạo dự án / Hạ tầng** | `02-system-architecture.md`, `06-implementation-plan.md` | `01`, `03` | `backend-module-builder`, `frontend-ui-builder` |
+| **Database / Migration / Seed** | `03-database-design.md`, `01-prd-requirements.md` | `03` | `backend-module-builder` |
+| **Backend API / Auth / SSE / Upload** | `02-system-architecture.md`, `03-database-design.md`, `04-api-contract.md` | `01`, `03` | `backend-module-builder`, `i18n-sync-manager` |
+| **Frontend Layout / Component / Page** | `05-design-system-and-ux.md`, `04-api-contract.md`, `01-prd-requirements.md` | `01`, `02` | `frontend-ui-builder` |
+| **i18n / Error Mapping / Audit cuối Phase** | `04-api-contract.md`, `05-design-system-and-ux.md` | `01`, `02`, `03` | `i18n-sync-manager` |
 
 ---
 
@@ -69,6 +69,6 @@ Mỗi Agent trước khi báo hoàn thành task hoặc commit code **BẮT BUỘ
    - Không có text tiếng Việt/tiếng Anh hardcode trong JSX; 100% đi qua `useTranslations` / `getTranslations`.
    - Không có Emoji trong UI; mọi icon dùng Lucide React (`strokeWidth={1.75}`).
    - Đã kiểm tra Light/Dark mode, responsive, `min-w-0` + `truncate` chống tràn ngang, đủ 4 trạng thái: Loading (Skeleton), EmptyState, ErrorState, Success.
-   - Đã chạy script kiểm tra đồng bộ contract: `node .agents/skills/contract-sync-audit/scripts/audit-contract.mjs` (khi có thay đổi `errorCode` hoặc `messages/*.json`).
+   - Đã chạy script kiểm tra đồng bộ contract & cross-check: `node .agents/skills/i18n-sync-manager/scripts/audit-contract.mjs` (khi có thay đổi `errorCode`, `messages/*.json` hoặc tài liệu đặc tả).
 4. **Tests:**
    - Chạy unit/integration test liên quan đến module vừa sửa và xác nhận pass 100%.

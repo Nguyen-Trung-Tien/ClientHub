@@ -9,7 +9,7 @@
 - Bảng dữ liệu (`DataTable`) phải bọc trong container có `overflow-x-auto` cục bộ để không đẩy vỡ layout ngoài.
 
 ## 2. Visual & Iconography (Tactile Minimalism)
-- **CẤM TUYỆT ĐỐI Emoji** trong giao diện, button, toast, empty state hay badge (VD: không dùng 🎉, 🚀, ⚠️, ✅).
+- **CẤM TUYỆT ĐỐI Emoji** trong giao diện, button, toast, empty state hay badge (chỉ dùng icon từ `lucide-react`, không chèn ký tự emoji Unicode).
 - Mọi icon **BẮT BUỘC** dùng `lucide-react` với `strokeWidth={1.75}` (size chuẩn `16px` trong button/badge, `20px` trong sidebar/header).
 - Tuân thủ Z-index scale chuẩn (`Sticky Header: 20`, `Drawer: 40`, `Modal: 50`, `Popover/Dropdown: 60`, `CommandPalette: 70`, `Toast: 80`).
 - Tôn trọng `prefers-reduced-motion`: dùng `<MotionConfig reducedMotion="user">` ở root provider.

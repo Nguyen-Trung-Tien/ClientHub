@@ -21,13 +21,13 @@ export async function approveDeliverableExample(params: {
       .for('update');
 
     if (!current) {
-      throw new Error('RESOURCE_NOT_FOUND'); // Use AppException('RESOURCE_NOT_FOUND', HttpStatus.NOT_FOUND)
+      throw new Error(`RESOURCE_NOT_FOUND:${HttpStatus.NOT_FOUND}`); // Use AppException('RESOURCE_NOT_FOUND', HttpStatus.NOT_FOUND)
     }
     if (current.status === 'APPROVED') {
-      throw new Error('DELIVERABLE_LOCKED'); // HttpStatus.CONFLICT
+      throw new Error(`DELIVERABLE_LOCKED:${HttpStatus.CONFLICT}`); // Use AppException('DELIVERABLE_LOCKED', HttpStatus.CONFLICT)
     }
     if (current.status !== 'CLIENT_REVIEW') {
-      throw new Error('DELIVERABLE_INVALID_TRANSITION'); // HttpStatus.CONFLICT
+      throw new Error(`DELIVERABLE_INVALID_TRANSITION:${HttpStatus.CONFLICT}`);
     }
 
     const now = new Date();
