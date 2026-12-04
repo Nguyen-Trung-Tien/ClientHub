@@ -3,6 +3,7 @@ import {
   type ExecutionContext,
   Injectable,
   type NestInterceptor,
+  StreamableFile,
 } from '@nestjs/common';
 import { type Observable, map } from 'rxjs';
 
@@ -35,14 +36,18 @@ function isPaginatedPayload(
 
 @Injectable()
 export class ResponseTransformInterceptor<T>
-  implements NestInterceptor<T, SuccessEnvelope<T>>
+  implements NestInterceptor<T, SuccessEnvelope<T> | T>
 {
   intercept(
     _context: ExecutionContext,
     next: CallHandler<T>,
-  ): Observable<SuccessEnvelope<T>> {
+  ): Observable<SuccessEnvelope<T> | T> {
     return next.handle().pipe(
       map((payload) => {
+        if (payload instanceof StreamableFile) {
+          return payload;
+        }
+
         const timestamp = new Date().toISOString();
 
         if (isPaginatedPayload(payload)) {

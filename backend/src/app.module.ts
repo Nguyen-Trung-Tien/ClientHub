@@ -8,8 +8,15 @@ import { RolesGuard } from './common/guards/roles.guard';
 import { ResponseTransformInterceptor } from './common/interceptors/response-transform.interceptor';
 import { validateEnv } from './config/env.schema';
 import { DatabaseModule } from './database/database.module';
+import { AttachmentsModule } from './modules/attachments/attachments.module';
+import { AuditLogsModule } from './modules/audit-logs/audit-logs.module';
 import { AuthModule } from './modules/auth/auth.module';
+import { DeliverablesModule } from './modules/deliverables/deliverables.module';
 import { HealthController } from './modules/health/health.controller';
+import { MilestonesModule } from './modules/milestones/milestones.module';
+import { ProjectsModule } from './modules/projects/projects.module';
+import { StorageModule } from './modules/storage/storage.module';
+import { UsersModule } from './modules/users/users.module';
 
 @Module({
   imports: [
@@ -24,7 +31,14 @@ import { HealthController } from './modules/health/health.controller';
       },
     ]),
     DatabaseModule,
+    StorageModule,
     AuthModule,
+    UsersModule,
+    ProjectsModule,
+    MilestonesModule,
+    DeliverablesModule,
+    AttachmentsModule,
+    AuditLogsModule,
   ],
   controllers: [HealthController],
   providers: [

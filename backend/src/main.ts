@@ -1,5 +1,6 @@
 import fastifyCookie from '@fastify/cookie';
 import fastifyHelmet from '@fastify/helmet';
+import fastifyMultipart from '@fastify/multipart';
 import { Logger, ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
@@ -24,6 +25,9 @@ async function bootstrap(): Promise<void> {
   const configService = app.get<ConfigService<EnvConfig, true>>(ConfigService);
   const port = configService.get('PORT', { infer: true });
   const frontendUrl = configService.get('FRONTEND_URL', { infer: true });
+  const maxFileSizeBytes = configService.get('MAX_FILE_SIZE_BYTES', {
+    infer: true,
+  });
 
   await app.register(fastifyHelmet, {
     contentSecurityPolicy: {
@@ -37,6 +41,12 @@ async function bootstrap(): Promise<void> {
   });
 
   await app.register(fastifyCookie);
+  await app.register(fastifyMultipart, {
+    limits: {
+      fileSize: maxFileSizeBytes,
+      files: 5,
+    },
+  });
 
   app.enableCors({
     origin: frontendUrl,
