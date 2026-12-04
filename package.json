@@ -1,0 +1,16 @@
+{
+  "name": "clienthub",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ClientHub — Client Portal for Project Deliverables & Approval Workflow",
+  "scripts": {
+    "dev": "concurrently -k -n BE,FE -c cyan,magenta \"pnpm --dir backend start:dev\" \"pnpm --dir frontend dev\"",
+    "dev:be": "pnpm --dir backend start:dev",
+    "dev:fe": "pnpm --dir frontend dev",
+    "install:all": "pnpm --dir backend install && pnpm --dir frontend install",
+    "build:all": "pnpm --dir backend build && pnpm --dir frontend build"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0"
+  }
+}

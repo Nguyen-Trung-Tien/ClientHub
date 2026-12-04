@@ -9,6 +9,7 @@
     "dist",
     "drizzle.config.ts",
     "eslint.config.mjs",
+    "vitest.config.mts",
     "**/*spec.ts"
   ]
 }
