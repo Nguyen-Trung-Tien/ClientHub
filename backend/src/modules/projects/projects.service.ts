@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import { HttpStatus, Inject, Injectable, Optional } from '@nestjs/common';
 import {
   and,
   desc,
@@ -12,6 +12,10 @@ import {
   sql,
   type SQL,
 } from 'drizzle-orm';
+import {
+  type NotificationStreamPayload,
+  NotificationsStreamService,
+} from '../notifications/notifications.stream.service';
 import type { AuthUser } from '../../common/decorators/current-user.decorator';
 import { AppException } from '../../common/exceptions/app.exception';
 import {
@@ -76,7 +80,11 @@ export interface ProjectMemberDto {
 
 @Injectable()
 export class ProjectsService {
-  constructor(@Inject(DRIZZLE) private readonly db: DrizzleDB) {}
+  constructor(
+    @Inject(DRIZZLE) private readonly db: DrizzleDB,
+    @Optional()
+    private readonly notificationsStreamService?: NotificationsStreamService,
+  ) {}
 
   async listProjects(
     query: ListProjectsQueryDto,
@@ -491,7 +499,7 @@ export class ProjectsService {
         ipAddress: ipAddress ?? null,
       });
 
-      await tx.insert(notifications).values({
+      const notificationRow: NotificationStreamPayload = {
         id: crypto.randomUUID(),
         userId: dto.userId,
         projectId,
@@ -502,17 +510,28 @@ export class ProjectsService {
           projectName: project.name,
           projectRole: dto.projectRole,
         },
-      });
+        isRead: false,
+        readAt: null,
+        createdAt: new Date(),
+      };
+
+      await tx.insert(notifications).values(notificationRow);
 
       return {
-        id: inserted.id,
-        projectId: inserted.projectId,
-        userId: inserted.userId,
-        projectRole: inserted.projectRole,
-        addedBy: inserted.addedBy,
-        createdAt: inserted.createdAt,
-        user: targetUser,
+        member: {
+          id: inserted.id,
+          projectId: inserted.projectId,
+          userId: inserted.userId,
+          projectRole: inserted.projectRole,
+          addedBy: inserted.addedBy,
+          createdAt: inserted.createdAt,
+          user: targetUser,
+        },
+        notificationRow,
       };
+    }).then((result) => {
+      this.notificationsStreamService?.emitNotification(result.notificationRow);
+      return result.member;
     });
   }
 

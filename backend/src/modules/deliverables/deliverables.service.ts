@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import { HttpStatus, Inject, Injectable, Optional } from '@nestjs/common';
 import {
   and,
   desc,
@@ -13,6 +13,10 @@ import {
   sql,
   type SQL,
 } from 'drizzle-orm';
+import {
+  type NotificationStreamPayload,
+  NotificationsStreamService,
+} from '../notifications/notifications.stream.service';
 import type { AuthUser } from '../../common/decorators/current-user.decorator';
 import { AppException } from '../../common/exceptions/app.exception';
 import {
@@ -123,7 +127,11 @@ export interface DeliverableDetailDto extends DeliverableSummaryDto {
 
 @Injectable()
 export class DeliverablesService {
-  constructor(@Inject(DRIZZLE) private readonly db: DrizzleDB) {}
+  constructor(
+    @Inject(DRIZZLE) private readonly db: DrizzleDB,
+    @Optional()
+    private readonly notificationsStreamService?: NotificationsStreamService,
+  ) {}
 
   async listDeliverables(
     projectId: string,
@@ -476,7 +484,7 @@ export class DeliverablesService {
     actor: AuthUser,
     ipAddress?: string | null,
   ): Promise<DeliverableDetailDto> {
-    await this.db.transaction(async (tx) => {
+    const emittedNotifications = await this.db.transaction(async (tx) => {
       const [current] = await tx
         .select()
         .from(deliverables)
@@ -667,13 +675,17 @@ export class DeliverablesService {
         ipAddress: ipAddress ?? null,
       });
 
-      await this.insertTransitionNotifications(tx, {
+      return this.insertTransitionNotifications(tx, {
         key,
         deliverable: current,
         actor,
         nextVersionNumber,
       });
     });
+
+    if (emittedNotifications.length > 0) {
+      this.notificationsStreamService?.emitMany(emittedNotifications);
+    }
 
     return this.getDeliverable(deliverableId, actor);
   }
@@ -745,7 +757,7 @@ export class DeliverablesService {
       actor: AuthUser;
       nextVersionNumber: number;
     },
-  ): Promise<void> {
+  ): Promise<NotificationStreamPayload[]> {
     const { key, deliverable, actor, nextVersionNumber } = params;
 
     let targetRoles: ProjectMemberRole[] = [];
@@ -810,24 +822,31 @@ export class DeliverablesService {
     recipientSet.delete(actor.id);
 
     if (recipientSet.size === 0) {
-      return;
+      return [];
     }
 
-    const rows = Array.from(recipientSet).map((userId) => ({
-      id: crypto.randomUUID(),
-      userId,
-      projectId: deliverable.projectId,
-      type,
-      titleKey,
-      payload: {
-        deliverableId: deliverable.id,
-        deliverableCode: deliverable.code,
-        deliverableTitle: deliverable.title,
-        versionNumber: nextVersionNumber,
-      },
-    }));
+    const now = new Date();
+    const rows: NotificationStreamPayload[] = Array.from(recipientSet).map(
+      (userId) => ({
+        id: crypto.randomUUID(),
+        userId,
+        projectId: deliverable.projectId,
+        type,
+        titleKey,
+        payload: {
+          deliverableId: deliverable.id,
+          deliverableCode: deliverable.code,
+          deliverableTitle: deliverable.title,
+          versionNumber: nextVersionNumber,
+        },
+        isRead: false,
+        readAt: null,
+        createdAt: now,
+      }),
+    );
 
     await tx.insert(notifications).values(rows);
+    return rows;
   }
 
   private async attachSummaryRelations(

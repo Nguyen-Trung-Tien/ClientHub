@@ -31,10 +31,22 @@ export interface ErrorEnvelope {
   path: string;
 }
 
-export interface SuccessEnvelope<T> {
+export interface CursorMeta {
+  nextCursor: string | null;
+  hasMore: boolean;
+  limit: number;
+  timestamp: string;
+}
+
+export interface PaginatedResponse<T, M extends CursorMeta = CursorMeta> {
+  data: T[];
+  meta: M;
+}
+
+export interface SuccessEnvelope<T, M = Record<string, unknown>> {
   success: true;
   data: T;
-  meta: Record<string, unknown>;
+  meta: M;
 }
 
 export class ApiError extends Error {
@@ -126,11 +138,11 @@ export interface ApiRequestOptions extends Omit<RequestInit, 'body'> {
   skipAuthRefresh?: boolean;
 }
 
-async function executeFetch<T>(
+async function executeFetchEnvelope<T, M = Record<string, unknown>>(
   path: string,
   options: ApiRequestOptions,
   hasRetried: boolean,
-): Promise<T> {
+): Promise<SuccessEnvelope<T, M>> {
   const { body, headers, skipAuthRefresh = false, ...rest } = options;
   const isFormData = typeof FormData !== 'undefined' && body instanceof FormData;
 
@@ -170,7 +182,7 @@ async function executeFetch<T>(
   ) {
     const refreshed = await refreshAccessToken();
     if (refreshed) {
-      return executeFetch<T>(path, options, true);
+      return executeFetchEnvelope<T, M>(path, options, true);
     }
 
     onUnauthorizedHandler?.();
@@ -181,22 +193,35 @@ async function executeFetch<T>(
     throw await parseErrorEnvelope(response);
   }
 
-  const json = (await response.json()) as SuccessEnvelope<T>;
-  return json.data;
+  return (await response.json()) as SuccessEnvelope<T, M>;
+}
+
+async function executeFetch<T>(
+  path: string,
+  options: ApiRequestOptions,
+): Promise<T> {
+  const envelope = await executeFetchEnvelope<T>(path, options, false);
+  return envelope.data;
 }
 
 export const apiClient = {
   get<T>(path: string, options?: ApiRequestOptions): Promise<T> {
-    return executeFetch<T>(path, { ...options, method: 'GET' }, false);
+    return executeFetch<T>(path, { ...options, method: 'GET' });
+  },
+  getPaginated<T, M extends CursorMeta = CursorMeta>(
+    path: string,
+    options?: ApiRequestOptions,
+  ): Promise<PaginatedResponse<T, M>> {
+    return executeFetchEnvelope<T[], M>(path, { ...options, method: 'GET' }, false);
   },
   post<T>(path: string, body?: unknown, options?: ApiRequestOptions): Promise<T> {
-    return executeFetch<T>(path, { ...options, method: 'POST', body }, false);
+    return executeFetch<T>(path, { ...options, method: 'POST', body });
   },
   patch<T>(path: string, body?: unknown, options?: ApiRequestOptions): Promise<T> {
-    return executeFetch<T>(path, { ...options, method: 'PATCH', body }, false);
+    return executeFetch<T>(path, { ...options, method: 'PATCH', body });
   },
   delete<T>(path: string, options?: ApiRequestOptions): Promise<T> {
-    return executeFetch<T>(path, { ...options, method: 'DELETE' }, false);
+    return executeFetch<T>(path, { ...options, method: 'DELETE' });
   },
 };
 

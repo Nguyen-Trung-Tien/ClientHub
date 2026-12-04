@@ -5,6 +5,7 @@ import {
   type NestInterceptor,
   StreamableFile,
 } from '@nestjs/common';
+import { SSE_METADATA } from '@nestjs/common/constants';
 import { type Observable, map } from 'rxjs';
 
 export interface SuccessEnvelope<T> {
@@ -39,9 +40,16 @@ export class ResponseTransformInterceptor<T>
   implements NestInterceptor<T, SuccessEnvelope<T> | T>
 {
   intercept(
-    _context: ExecutionContext,
+    context: ExecutionContext,
     next: CallHandler<T>,
   ): Observable<SuccessEnvelope<T> | T> {
+    const isSse = Boolean(
+      Reflect.getMetadata(SSE_METADATA, context.getHandler()),
+    );
+    if (isSse) {
+      return next.handle();
+    }
+
     return next.handle().pipe(
       map((payload) => {
         if (payload instanceof StreamableFile) {

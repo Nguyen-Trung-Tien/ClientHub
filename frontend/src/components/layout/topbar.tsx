@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { Bell, ChevronRight, LogOut, Menu, Settings, User as UserIcon } from 'lucide-react';
+import { ChevronRight, LogOut, Menu, Search, Settings, User as UserIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import {
@@ -11,8 +11,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { LocaleSwitcher } from '@/components/shared/locale-switcher';
+import { NotificationCenter } from '@/components/shared/notification-center';
 import { ThemeToggle } from '@/components/shared/theme-toggle';
 import { useLogoutMutation } from '@/hooks/use-auth';
 import { Link, usePathname } from '@/i18n/navigation';
@@ -71,6 +71,7 @@ export function Topbar(): React.ReactElement {
   const tAuth = useTranslations('auth');
   const tRoles = useTranslations('roles');
   const setMobileSidebarOpen = useUiStore((s) => s.setMobileSidebarOpen);
+  const setCommandPaletteOpen = useUiStore((s) => s.setCommandPaletteOpen);
   const user = useAuthStore((s) => s.user);
   const logoutMutation = useLogoutMutation();
 
@@ -99,31 +100,23 @@ export function Topbar(): React.ReactElement {
       </div>
 
       <div className="flex shrink-0 items-center gap-1.5">
+        <Button
+          variant="outline"
+          size="sm"
+          className="hidden sm:inline-flex h-8 gap-2 px-2.5 text-xs font-normal text-[var(--text-secondary)]"
+          onClick={() => setCommandPaletteOpen(true)}
+        >
+          <Search className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+          <span className="max-w-32 truncate">{tNav('searchShortcutLabel')}</span>
+          <kbd className="rounded border border-[var(--border-default)] bg-[var(--bg-subtle)] px-1 font-mono text-[10px] text-[var(--text-muted)]">
+            Ctrl K
+          </kbd>
+        </Button>
+
         <LocaleSwitcher />
         <ThemeToggle />
 
-        <Popover>
-          <PopoverTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label={tNav('notifications')}
-              title={tNav('notifications')}
-            >
-              <Bell className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent>
-            <div className="space-y-2">
-              <p className="text-sm font-semibold text-[var(--text-primary)]">
-                {tNav('notifications')}
-              </p>
-              <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
-                {tNav('notificationsEmpty')}
-              </p>
-            </div>
-          </PopoverContent>
-        </Popover>
+        <NotificationCenter />
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>

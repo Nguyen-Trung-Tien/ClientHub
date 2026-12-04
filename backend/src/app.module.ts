@@ -11,9 +11,12 @@ import { DatabaseModule } from './database/database.module';
 import { AttachmentsModule } from './modules/attachments/attachments.module';
 import { AuditLogsModule } from './modules/audit-logs/audit-logs.module';
 import { AuthModule } from './modules/auth/auth.module';
+import { CommentsModule } from './modules/comments/comments.module';
+import { DashboardModule } from './modules/dashboard/dashboard.module';
 import { DeliverablesModule } from './modules/deliverables/deliverables.module';
 import { HealthController } from './modules/health/health.controller';
 import { MilestonesModule } from './modules/milestones/milestones.module';
+import { NotificationsModule } from './modules/notifications/notifications.module';
 import { ProjectsModule } from './modules/projects/projects.module';
 import { StorageModule } from './modules/storage/storage.module';
 import { UsersModule } from './modules/users/users.module';
@@ -38,6 +41,9 @@ import { UsersModule } from './modules/users/users.module';
     MilestonesModule,
     DeliverablesModule,
     AttachmentsModule,
+    CommentsModule,
+    NotificationsModule,
+    DashboardModule,
     AuditLogsModule,
   ],
   controllers: [HealthController],

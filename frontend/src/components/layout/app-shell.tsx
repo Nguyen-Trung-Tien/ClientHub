@@ -3,10 +3,12 @@
 import * as React from 'react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
+import { CommandPalette } from '@/components/shared/command-palette';
 import { ErrorBoundary } from '@/components/shared/error-boundary';
 import { Sidebar } from '@/components/layout/sidebar';
 import { Topbar } from '@/components/layout/topbar';
 import { useMeQuery } from '@/hooks/use-auth';
+import { useNotificationStream } from '@/hooks/use-notification-stream';
 import { useRouter } from '@/i18n/navigation';
 import { registerUnauthorizedHandler } from '@/lib/api-client';
 import { useAuthStore } from '@/stores/auth-store';
@@ -23,6 +25,7 @@ export function AppShell({ children }: AppShellProps): React.ReactElement {
   const clearAuth = useAuthStore((s) => s.clearAuth);
 
   const meQuery = useMeQuery(true);
+  useNotificationStream();
 
   React.useEffect(() => {
     registerUnauthorizedHandler(() => {
@@ -57,6 +60,7 @@ export function AppShell({ children }: AppShellProps): React.ReactElement {
           </ErrorBoundary>
         </main>
       </div>
+      <CommandPalette />
     </div>
   );
 }
