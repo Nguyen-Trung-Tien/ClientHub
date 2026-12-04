@@ -1,0 +1,142 @@
+{
+  "common": {
+    "appName": "ClientHub",
+    "appTagline": "Cổng thông tin bàn giao & phê duyệt dự án",
+    "save": "Lưu",
+    "cancel": "Hủy",
+    "delete": "Xóa",
+    "confirm": "Xác nhận",
+    "retry": "Thử lại",
+    "loading": "Đang tải...",
+    "search": "Tìm kiếm",
+    "loadMore": "Tải thêm",
+    "close": "Đóng",
+    "actions": "Thao tác",
+    "noData": "Chưa có dữ liệu",
+    "errorTitle": "Đã xảy ra lỗi",
+    "errorDescription": "Không thể tải dữ liệu. Vui lòng thử lại.",
+    "theme": {
+      "label": "Giao diện",
+      "light": "Sáng",
+      "dark": "Tối",
+      "toggle": "Chuyển đổi giao diện sáng/tối"
+    },
+    "language": {
+      "label": "Ngôn ngữ",
+      "vi": "Tiếng Việt",
+      "en": "English",
+      "switchToEn": "Chuyển sang tiếng Anh",
+      "switchToVi": "Chuyển sang tiếng Việt"
+    },
+    "table": {
+      "showingCount": "Hiển thị {count} bản ghi",
+      "sortAsc": "Sắp xếp tăng dần",
+      "sortDesc": "Sắp xếp giảm dần"
+    }
+  },
+  "nav": {
+    "dashboard": "Tổng quan",
+    "projects": "Dự án",
+    "auditLogs": "Nhật ký kiểm toán",
+    "users": "Người dùng",
+    "settings": "Cài đặt",
+    "collapseSidebar": "Thu gọn thanh bên",
+    "expandSidebar": "Mở rộng thanh bên",
+    "openMenu": "Mở menu điều hướng",
+    "notifications": "Thông báo",
+    "notificationsEmpty": "Chưa có thông báo mới. Tính năng thông báo thời gian thực sẽ được kích hoạt ở Phase 3.",
+    "userMenu": "Tài khoản",
+    "profile": "Hồ sơ cá nhân"
+  },
+  "auth": {
+    "loginTitle": "Đăng nhập ClientHub",
+    "loginSubtitle": "Truy cập không gian làm việc dự án và phê duyệt hạng mục bàn giao.",
+    "email": "Email",
+    "emailPlaceholder": "name@company.com",
+    "password": "Mật khẩu",
+    "passwordPlaceholder": "Nhập mật khẩu",
+    "signIn": "Đăng nhập",
+    "signingIn": "Đang đăng nhập...",
+    "logout": "Đăng xuất",
+    "logoutSuccess": "Đã đăng xuất thành công.",
+    "loginSuccess": "Đăng nhập thành công.",
+    "sessionExpired": "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.",
+    "validation": {
+      "emailRequired": "Vui lòng nhập email.",
+      "emailInvalid": "Địa chỉ email không hợp lệ.",
+      "passwordRequired": "Vui lòng nhập mật khẩu."
+    }
+  },
+  "roles": {
+    "SUPER_ADMIN": "Quản trị viên",
+    "PROJECT_MANAGER": "Quản lý dự án",
+    "MEMBER": "Thành viên",
+    "CLIENT": "Khách hàng"
+  },
+  "status": {
+    "DRAFT": "Bản nháp",
+    "INTERNAL_REVIEW": "Duyệt nội bộ",
+    "CLIENT_REVIEW": "Chờ khách hàng duyệt",
+    "APPROVED": "Đã phê duyệt",
+    "CHANGES_REQUESTED": "Yêu cầu chỉnh sửa",
+    "ACTIVE": "Đang hoạt động",
+    "ON_HOLD": "Tạm dừng",
+    "COMPLETED": "Hoàn thành",
+    "ARCHIVED": "Lưu trữ"
+  },
+  "dashboard": {
+    "title": "Tổng quan không gian làm việc",
+    "subtitle": "Xin chào, {name}. Nền tảng giao diện ClientHub đã sẵn sàng.",
+    "accountCardTitle": "Thông tin phiên đăng nhập",
+    "emailLabel": "Email",
+    "roleLabel": "Vai trò",
+    "statusLabel": "Trạng thái",
+    "kpi": {
+      "activeProjects": "Dự án đang chạy",
+      "pendingReviews": "Chờ phê duyệt",
+      "approvedDeliverables": "Hạng mục đã duyệt",
+      "activePhase": "Giai đoạn nền tảng"
+    },
+    "sampleTableTitle": "Danh sách hạng mục mẫu (Phase 1B Preview)",
+    "sampleTableDescription": "Minh họa DataTable (TanStack Table v8) với StatusBadge và Anti-Glitch layout.",
+    "columns": {
+      "code": "Mã",
+      "title": "Hạng mục bàn giao",
+      "project": "Dự án",
+      "status": "Trạng thái",
+      "updatedAt": "Cập nhật"
+    }
+  },
+  "placeholders": {
+    "projectsTitle": "Quản lý Dự án",
+    "projectsDescription": "Danh sách dự án, thành viên và cột mốc sẽ được triển khai ở Phase 2.",
+    "auditLogsTitle": "Nhật ký kiểm toán",
+    "auditLogsDescription": "Lịch sử thay đổi trạng thái bất biến sẽ được triển khai ở Phase 3.",
+    "usersTitle": "Quản lý Người dùng",
+    "usersDescription": "Quản lý tài khoản và lời mời tham gia dự án sẽ được hoàn thiện ở Phase 2.",
+    "settingsTitle": "Cài đặt Tài khoản",
+    "settingsDescription": "Tùy chỉnh hồ sơ cá nhân, mật khẩu, giao diện và ngôn ngữ.",
+    "backToDashboard": "Quay về Tổng quan"
+  },
+  "errors": {
+    "AUTH_INVALID_CREDENTIALS": "Email hoặc mật khẩu không chính xác.",
+    "AUTH_ACCOUNT_SUSPENDED": "Tài khoản của bạn đã bị khóa.",
+    "AUTH_TOKEN_EXPIRED": "Phiên đăng nhập đã hết hạn, vui lòng thử lại.",
+    "AUTH_TOKEN_REUSED": "Phát hiện truy cập bất thường, vui lòng đăng nhập lại.",
+    "AUTH_INVITE_INVALID": "Liên kết mời không hợp lệ hoặc đã hết hạn.",
+    "FORBIDDEN_ROLE": "Bạn không có quyền thực hiện thao tác này.",
+    "FORBIDDEN_PROJECT_ACCESS": "Bạn không thuộc dự án này.",
+    "FORBIDDEN_DELIVERABLE_VISIBILITY": "Hạng mục bàn giao này chưa được mở cho khách hàng.",
+    "VALIDATION_FAILED": "Dữ liệu nhập vào chưa hợp lệ.",
+    "RESOURCE_NOT_FOUND": "Không tìm thấy dữ liệu yêu cầu.",
+    "RESOURCE_CONFLICT": "Dữ liệu bị trùng lặp với bản ghi hiện có.",
+    "DELIVERABLE_INVALID_TRANSITION": "Không thể chuyển sang trạng thái này.",
+    "DELIVERABLE_LOCKED": "Hạng mục đã được phê duyệt và khóa chỉnh sửa.",
+    "DELIVERABLE_EMPTY_CONTENT": "Vui lòng đính kèm tệp hoặc ghi chú phát hành trước khi gửi duyệt.",
+    "FILE_TYPE_NOT_ALLOWED": "Định dạng tệp không được hỗ trợ.",
+    "FILE_TOO_LARGE": "Dung lượng tệp vượt quá giới hạn 25MB.",
+    "RATE_LIMIT_EXCEEDED": "Bạn thao tác quá nhanh, vui lòng thử lại sau ít phút.",
+    "INTERNAL_SERVER_ERROR": "Đã xảy ra lỗi hệ thống, vui lòng thử lại.",
+    "NETWORK_ERROR": "Không thể kết nối tới máy chủ. Vui lòng kiểm tra mạng."
+  }
+}
