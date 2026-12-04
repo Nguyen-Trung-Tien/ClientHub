@@ -158,4 +158,36 @@ export const deliverablesApi = {
       { releaseNotes },
     );
   },
+
+  update(
+    deliverableId: string,
+    payload: {
+      title?: string;
+      description?: string | null;
+      milestoneId?: string | null;
+      assignedTo?: string | null;
+      dueDate?: string | null;
+    },
+  ): Promise<DeliverableDetail> {
+    return apiClient.patch<DeliverableDetail>(
+      `/deliverables/${deliverableId}`,
+      payload,
+    );
+  },
+
+  uploadAttachment(
+    deliverableId: string,
+    file: File,
+  ): Promise<DeliverableAttachmentItem> {
+    const formData = new FormData();
+    formData.append('file', file);
+    return apiClient.post<DeliverableAttachmentItem>(
+      `/deliverables/${deliverableId}/attachments`,
+      formData,
+    );
+  },
+
+  deleteAttachment(attachmentId: string): Promise<{ deleted: true }> {
+    return apiClient.delete<{ deleted: true }>(`/attachments/${attachmentId}`);
+  },
 };

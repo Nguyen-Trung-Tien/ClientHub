@@ -1,20 +1,24 @@
 'use client';
 
 import * as React from 'react';
-import {
-  useInfiniteQuery,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query';
-import type { ColumnDef } from '@tanstack/react-table';
+import { useQuery } from '@tanstack/react-query';
 import { motion } from 'motion/react';
-import { ArrowLeft, Plus, RefreshCw } from 'lucide-react';
+import {
+  ArrowLeft,
+  Calendar,
+  CheckCircle2,
+  FolderKanban,
+  Pencil,
+  RefreshCw,
+  Users,
+} from 'lucide-react';
 import { useParams, useSearchParams } from 'next/navigation';
 import { useFormatter, useTranslations } from 'next-intl';
-import { toast } from 'sonner';
+import { AuditLogsPanel } from '@/components/features/audit-logs/audit-logs-panel';
 import { DeliverableDetailDrawer } from '@/components/features/deliverables/deliverable-detail-drawer';
-import { DataTable } from '@/components/shared/data-table';
+import { MilestonesDeliverablesPanel } from '@/components/features/milestones/milestones-deliverables-panel';
+import { ProjectFormModal } from '@/components/features/projects/project-form-modal';
+import { ProjectMembersPanel } from '@/components/features/projects/project-members-panel';
 import { StatusBadge } from '@/components/shared/status-badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -24,64 +28,47 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import {
-  Modal,
-  ModalContent,
-  ModalDescription,
-  ModalFooter,
-  ModalHeader,
-  ModalTitle,
-} from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Textarea } from '@/components/ui/textarea';
 import { Link } from '@/i18n/navigation';
-import {
-  deliverablesApi,
-  type DeliverableSummary,
-} from '@/lib/api/deliverables';
 import { projectsApi } from '@/lib/api/projects';
 import { cn } from '@/lib/utils/cn';
-import { mapErrorToMessage } from '@/lib/utils/error-mapper';
 import { useAuthStore } from '@/stores/auth-store';
 
-const DELIVERABLE_STATUS_FILTERS = [
-  'ALL',
-  'DRAFT',
-  'INTERNAL_REVIEW',
-  'CLIENT_REVIEW',
-  'APPROVED',
-  'CHANGES_REQUESTED',
-] as const;
+type ProjectTab = 'overview' | 'milestones' | 'members' | 'audit';
 
 export default function ProjectDetailPage(): React.ReactElement {
   const params = useParams<{ projectId: string }>();
   const searchParams = useSearchParams();
   const projectId = params.projectId;
   const queryDeliverableId = searchParams.get('deliverableId');
+  const queryTab = searchParams.get('tab') as ProjectTab | null;
 
   const tProjects = useTranslations('projects');
-  const tDlv = useTranslations('deliverables');
-  const tStatus = useTranslations('status');
   const tCommon = useTranslations('common');
-  const tErrors = useTranslations('errors');
   const format = useFormatter();
   const user = useAuthStore((s) => s.user);
-  const queryClient = useQueryClient();
 
-  const [statusFilter, setStatusFilter] = React.useState<
-    (typeof DELIVERABLE_STATUS_FILTERS)[number]
-  >('ALL');
+  const canViewAudit =
+    user?.role === 'SUPER_ADMIN' || user?.role === 'PROJECT_MANAGER';
+  const canEditProject =
+    user?.role === 'SUPER_ADMIN' || user?.role === 'PROJECT_MANAGER';
+
+  const [activeTab, setActiveTab] = React.useState<ProjectTab>(
+    queryDeliverableId
+      ? 'milestones'
+      : queryTab && ['overview', 'milestones', 'members', 'audit'].includes(queryTab)
+        ? queryTab
+        : 'milestones',
+  );
   const [selectedDeliverableId, setSelectedDeliverableId] = React.useState<
     string | null
   >(queryDeliverableId);
-  const [createOpen, setCreateOpen] = React.useState(false);
-  const [newTitle, setNewTitle] = React.useState('');
-  const [newReleaseNotes, setNewReleaseNotes] = React.useState('');
+  const [editProjectOpen, setEditProjectOpen] = React.useState(false);
 
   React.useEffect(() => {
     if (queryDeliverableId) {
       setSelectedDeliverableId(queryDeliverableId);
+      setActiveTab('milestones');
     }
   }, [queryDeliverableId]);
 
@@ -91,110 +78,17 @@ export default function ProjectDetailPage(): React.ReactElement {
     enabled: Boolean(projectId),
   });
 
-  const deliverablesQuery = useInfiniteQuery({
-    queryKey: ['deliverables', projectId, { status: statusFilter }],
-    enabled: Boolean(projectId),
-    queryFn: ({ pageParam }) =>
-      deliverablesApi.listByProject(projectId, {
-        cursor: pageParam,
-        limit: 20,
-        status: statusFilter === 'ALL' ? undefined : statusFilter,
-      }),
-    initialPageParam: undefined as string | undefined,
-    getNextPageParam: (lastPage) =>
-      lastPage.meta.hasMore ? (lastPage.meta.nextCursor ?? undefined) : undefined,
-  });
-
-  const createMutation = useMutation({
-    mutationFn: () =>
-      deliverablesApi.create(projectId, {
-        title: newTitle.trim(),
-        releaseNotes: newReleaseNotes.trim() || undefined,
-      }),
-    onSuccess: (created) => {
-      toast.success(tDlv('createSuccess'));
-      setCreateOpen(false);
-      setNewTitle('');
-      setNewReleaseNotes('');
-      void queryClient.invalidateQueries({ queryKey: ['deliverables', projectId] });
-      void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
-      setSelectedDeliverableId(created.id);
-    },
-    onError: (err) => {
-      toast.error(mapErrorToMessage(err, tErrors));
-    },
-  });
-
-  const items = React.useMemo(
-    () => deliverablesQuery.data?.pages.flatMap((p) => p.data) ?? [],
-    [deliverablesQuery.data],
-  );
-
-  const columns = React.useMemo<ColumnDef<DeliverableSummary>[]>(
-    () => [
-      {
-        accessorKey: 'code',
-        header: tDlv('columns.code'),
-        cell: ({ row }) => (
-          <span className="font-mono text-xs font-medium text-[var(--text-secondary)]">
-            {row.original.code}
-          </span>
-        ),
-      },
-      {
-        accessorKey: 'title',
-        header: tDlv('columns.title'),
-        cell: ({ row }) => (
-          <button
-            type="button"
-            onClick={() => setSelectedDeliverableId(row.original.id)}
-            className="min-w-0 max-w-sm truncate text-left font-medium text-[var(--text-primary)] hover:underline"
-          >
-            {row.original.title}
-          </button>
-        ),
-      },
-      {
-        accessorKey: 'currentVersion',
-        header: tDlv('columns.version'),
-        cell: ({ row }) => (
-          <span className="font-mono text-xs text-[var(--text-secondary)]">
-            v{row.original.currentVersion}
-          </span>
-        ),
-      },
-      {
-        accessorKey: 'status',
-        header: tDlv('columns.status'),
-        cell: ({ row }) => <StatusBadge status={row.original.status} />,
-      },
-      {
-        accessorKey: 'updatedAt',
-        header: tDlv('columns.updatedAt'),
-        cell: ({ row }) => (
-          <span className="font-mono text-xs tabular-nums text-[var(--text-secondary)]">
-            {format.dateTime(new Date(row.original.updatedAt), {
-              dateStyle: 'medium',
-              timeStyle: 'short',
-            })}
-          </span>
-        ),
-      },
-    ],
-    [format, tDlv],
-  );
-
-  const canCreateDeliverable =
-    user?.role === 'SUPER_ADMIN' ||
-    user?.role === 'PROJECT_MANAGER' ||
-    user?.role === 'MEMBER';
-
-  const visibleStatuses =
-    user?.role === 'CLIENT'
-      ? DELIVERABLE_STATUS_FILTERS.filter(
-          (s) => s !== 'DRAFT' && s !== 'INTERNAL_REVIEW',
-        )
-      : DELIVERABLE_STATUS_FILTERS;
+  const tabs = React.useMemo(() => {
+    const base: Array<{ id: ProjectTab; label: string }> = [
+      { id: 'overview', label: tProjects('tabs.overview') },
+      { id: 'milestones', label: tProjects('tabs.milestonesDeliverables') },
+      { id: 'members', label: tProjects('tabs.members') },
+    ];
+    if (canViewAudit) {
+      base.push({ id: 'audit', label: tProjects('tabs.auditLog') });
+    }
+    return base;
+  }, [canViewAudit, tProjects]);
 
   const project = projectQuery.data;
 
@@ -204,7 +98,11 @@ export default function ProjectDetailPage(): React.ReactElement {
         <div className="flex min-w-0 items-center gap-3">
           <Button asChild variant="outline" size="icon" className="shrink-0">
             <Link href="/projects" aria-label={tProjects('backToList')}>
-              <ArrowLeft className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+              <ArrowLeft
+                className="h-4 w-4"
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
             </Link>
           </Button>
           {projectQuery.isLoading ? (
@@ -219,8 +117,8 @@ export default function ProjectDetailPage(): React.ReactElement {
                   {project.code}
                 </span>
                 <StatusBadge status={project.status} />
-                <span className="font-mono text-xs text-[var(--text-muted)]">
-                  {project.deliverableStats.progressPercent}%
+                <span className="font-mono text-xs tabular-nums text-[var(--text-muted)]">
+                  {project.progressPercent}%
                 </span>
               </div>
               <h1 className="truncate text-xl font-semibold tracking-tight text-[var(--text-primary)]">
@@ -230,10 +128,18 @@ export default function ProjectDetailPage(): React.ReactElement {
           ) : null}
         </div>
 
-        {canCreateDeliverable && (
-          <Button size="sm" onClick={() => setCreateOpen(true)}>
-            <Plus className="mr-1.5 h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-            {tDlv('createTitle')}
+        {canEditProject && project && (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setEditProjectOpen(true)}
+          >
+            <Pencil
+              className="mr-1.5 h-3.5 w-3.5"
+              strokeWidth={1.75}
+              aria-hidden="true"
+            />
+            {tProjects('editProject')}
           </Button>
         )}
       </div>
@@ -249,70 +155,161 @@ export default function ProjectDetailPage(): React.ReactElement {
               size="sm"
               onClick={() => void projectQuery.refetch()}
             >
-              <RefreshCw className="mr-1.5 h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+              <RefreshCw
+                className="mr-1.5 h-3.5 w-3.5"
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
               {tCommon('retry')}
             </Button>
           </CardContent>
         </Card>
       ) : (
-        <Card>
-          <CardHeader className="space-y-3">
-            <div>
-              <CardTitle>{tDlv('listTitle')}</CardTitle>
-              <CardDescription>{tDlv('listDescription')}</CardDescription>
-            </div>
-            <div className="flex flex-wrap items-center gap-1 rounded-xl border border-[var(--border-default)] bg-[var(--bg-canvas)] p-1 w-fit">
-              {visibleStatuses.map((status) => {
-                const active = statusFilter === status;
-                return (
-                  <button
-                    key={status}
-                    type="button"
-                    onClick={() => setStatusFilter(status)}
-                    className={cn(
-                      'relative rounded-lg px-2.5 py-1 text-xs font-medium transition-colors',
-                      active
-                        ? 'text-[var(--text-primary)]'
-                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
-                    )}
-                  >
-                    {active && (
-                      <motion.span
-                        layoutId="deliverables-status-pill"
-                        transition={{ type: 'spring', stiffness: 380, damping: 32 }}
-                        className="absolute inset-0 rounded-lg bg-[var(--bg-surface)] shadow-xs"
-                      />
-                    )}
-                    <span className="relative z-10">
-                      {status === 'ALL' ? tCommon('all') : tStatus(status)}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <DataTable
-              columns={columns}
-              data={items}
-              isLoading={deliverablesQuery.isLoading}
-              emptyTitle={tDlv('emptyTitle')}
-              emptyDescription={tDlv('emptyDescription')}
-            />
-            {deliverablesQuery.hasNextPage && (
-              <div className="text-center">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  isLoading={deliverablesQuery.isFetchingNextPage}
-                  onClick={() => void deliverablesQuery.fetchNextPage()}
+        <>
+          <div className="flex flex-wrap items-center gap-1 rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] p-1 w-fit">
+            {tabs.map((tab) => {
+              const active = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id)}
+                  className={cn(
+                    'relative rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors',
+                    active
+                      ? 'text-[var(--text-primary)]'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
+                  )}
                 >
-                  {tCommon('loadMore')}
-                </Button>
+                  {active && (
+                    <motion.span
+                      layoutId="active-tab-pill"
+                      transition={{ type: 'spring', stiffness: 380, damping: 32 }}
+                      className="absolute inset-0 rounded-lg bg-[var(--bg-subtle)]"
+                    />
+                  )}
+                  <span className="relative z-10">{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {activeTab === 'overview' && project && (
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <Card className="p-5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-medium text-[var(--text-secondary)]">
+                      {tProjects('overview.progress')}
+                    </span>
+                    <FolderKanban
+                      className="h-4 w-4 text-[var(--text-muted)]"
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                    />
+                  </div>
+                  <p className="mt-2 font-mono text-2xl font-semibold tabular-nums text-[var(--text-primary)]">
+                    {project.progressPercent}%
+                  </p>
+                  <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]">
+                    <div
+                      className="h-full rounded-full bg-[var(--accent-brand)]"
+                      style={{ width: `${project.progressPercent}%` }}
+                    />
+                  </div>
+                </Card>
+
+                <Card className="p-5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-medium text-[var(--text-secondary)]">
+                      {tProjects('columns.status')}
+                    </span>
+                    <CheckCircle2
+                      className="h-4 w-4 text-[var(--text-muted)]"
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                    />
+                  </div>
+                  <p className="mt-2 font-mono text-2xl font-semibold tabular-nums text-[var(--text-primary)]">
+                    {project.approvedDeliverableCount}/{project.deliverableCount}
+                  </p>
+                  <p className="mt-1 text-xs text-[var(--text-secondary)]">
+                    {tProjects('overview.deliverablesApproved', {
+                      approved: project.approvedDeliverableCount,
+                      total: project.deliverableCount,
+                    })}
+                  </p>
+                </Card>
+
+                <Card className="p-5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-medium text-[var(--text-secondary)]">
+                      {tProjects('overview.memberCount')}
+                    </span>
+                    <Users
+                      className="h-4 w-4 text-[var(--text-muted)]"
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                    />
+                  </div>
+                  <p className="mt-2 font-mono text-2xl font-semibold tabular-nums text-[var(--text-primary)]">
+                    {project.memberCount}
+                  </p>
+                  <p className="mt-1 truncate text-xs text-[var(--text-secondary)]">
+                    {project.clientOrganization}
+                  </p>
+                </Card>
+
+                <Card className="p-5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-medium text-[var(--text-secondary)]">
+                      {tProjects('overview.targetEndDate')}
+                    </span>
+                    <Calendar
+                      className="h-4 w-4 text-[var(--text-muted)]"
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                    />
+                  </div>
+                  <p className="mt-2 font-mono text-lg font-semibold tabular-nums text-[var(--text-primary)]">
+                    {project.targetEndDate
+                      ? format.dateTime(new Date(project.targetEndDate), {
+                          dateStyle: 'medium',
+                        })
+                      : tProjects('overview.noDate')}
+                  </p>
+                </Card>
               </div>
-            )}
-          </CardContent>
-        </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle>{tProjects('overview.descriptionTitle')}</CardTitle>
+                  <CardDescription>{project.clientOrganization}</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <p className="whitespace-pre-wrap text-sm leading-relaxed text-[var(--text-secondary)]">
+                    {project.description ?? tProjects('overview.noDescription')}
+                  </p>
+                </CardContent>
+              </Card>
+            </div>
+          )}
+
+          {activeTab === 'milestones' && (
+            <MilestonesDeliverablesPanel
+              projectId={projectId}
+              onSelectDeliverable={(id) => setSelectedDeliverableId(id)}
+            />
+          )}
+
+          {activeTab === 'members' && (
+            <ProjectMembersPanel projectId={projectId} />
+          )}
+
+          {activeTab === 'audit' && canViewAudit && (
+            <AuditLogsPanel projectId={projectId} />
+          )}
+        </>
       )}
 
       <DeliverableDetailDrawer
@@ -325,51 +322,13 @@ export default function ProjectDetailPage(): React.ReactElement {
         }}
       />
 
-      <Modal
-        open={createOpen}
-        onOpenChange={(next) => {
-          if (!createMutation.isPending) {
-            setCreateOpen(next);
-          }
-        }}
-      >
-        <ModalContent closeLabel={tCommon('close')}>
-          <ModalHeader>
-            <ModalTitle>{tDlv('createTitle')}</ModalTitle>
-            <ModalDescription>{tDlv('createDescription')}</ModalDescription>
-          </ModalHeader>
-          <div className="space-y-3">
-            <Input
-              value={newTitle}
-              onChange={(e) => setNewTitle(e.target.value)}
-              placeholder={tDlv('titlePlaceholder')}
-              maxLength={200}
-            />
-            <Textarea
-              value={newReleaseNotes}
-              onChange={(e) => setNewReleaseNotes(e.target.value)}
-              placeholder={tDlv('releaseNotesPlaceholder')}
-              rows={3}
-            />
-          </div>
-          <ModalFooter>
-            <Button
-              variant="outline"
-              disabled={createMutation.isPending}
-              onClick={() => setCreateOpen(false)}
-            >
-              {tCommon('cancel')}
-            </Button>
-            <Button
-              disabled={newTitle.trim().length < 3}
-              isLoading={createMutation.isPending}
-              onClick={() => createMutation.mutate()}
-            >
-              {tCommon('save')}
-            </Button>
-          </ModalFooter>
-        </ModalContent>
-      </Modal>
+      {project && (
+        <ProjectFormModal
+          open={editProjectOpen}
+          onOpenChange={setEditProjectOpen}
+          project={project}
+        />
+      )}
     </div>
   );
 }

@@ -3,10 +3,12 @@
 import * as React from 'react';
 import {
   Archive,
+  CalendarClock,
   CheckCircle2,
   Clock,
   Eye,
   FileEdit,
+  Loader,
   PauseCircle,
   PlayCircle,
   RotateCcw,
@@ -24,7 +26,9 @@ export type EntityStatus =
   | 'ACTIVE'
   | 'ON_HOLD'
   | 'COMPLETED'
-  | 'ARCHIVED';
+  | 'ARCHIVED'
+  | 'PLANNED'
+  | 'IN_PROGRESS';
 
 interface StatusStyle {
   classes: string;
@@ -76,6 +80,16 @@ const STATUS_STYLE_MAP: Record<EntityStatus, StatusStyle> = {
     classes:
       'bg-zinc-100 text-zinc-700 border-zinc-200 dark:bg-zinc-800/80 dark:text-zinc-300 dark:border-zinc-700',
     Icon: Archive,
+  },
+  PLANNED: {
+    classes:
+      'bg-zinc-100 text-zinc-700 border-zinc-200 dark:bg-zinc-800/80 dark:text-zinc-300 dark:border-zinc-700',
+    Icon: CalendarClock,
+  },
+  IN_PROGRESS: {
+    classes:
+      'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800',
+    Icon: Loader,
   },
 };
 

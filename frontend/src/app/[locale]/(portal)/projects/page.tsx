@@ -1,38 +1,68 @@
 'use client';
 
 import * as React from 'react';
-import { useInfiniteQuery } from '@tanstack/react-query';
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQueryClient,
+} from '@tanstack/react-query';
+import type { ColumnDef } from '@tanstack/react-table';
 import { motion } from 'motion/react';
-import { ArrowRight, Building2, FolderKanban, Search } from 'lucide-react';
+import {
+  Building2,
+  MoreHorizontal,
+  Pencil,
+  Plus,
+  Search,
+  Trash2,
+} from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
-import { EmptyState } from '@/components/shared/empty-state';
+import { toast } from 'sonner';
+import { ProjectFormModal } from '@/components/features/projects/project-form-modal';
+import { ConfirmDialog } from '@/components/shared/confirm-dialog';
+import { DataTable } from '@/components/shared/data-table';
 import { StatusBadge } from '@/components/shared/status-badge';
 import { Button } from '@/components/ui/button';
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
-import { Skeleton } from '@/components/ui/skeleton';
 import { Link } from '@/i18n/navigation';
-import { projectsApi } from '@/lib/api/projects';
+import { projectsApi, type ProjectSummary } from '@/lib/api/projects';
 import { cn } from '@/lib/utils/cn';
+import { mapErrorToMessage } from '@/lib/utils/error-mapper';
+import { useAuthStore } from '@/stores/auth-store';
 
-const STATUS_FILTERS = ['ALL', 'ACTIVE', 'ON_HOLD', 'COMPLETED', 'ARCHIVED'] as const;
-const BENTO_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
+const STATUS_FILTERS = [
+  'ALL',
+  'ACTIVE',
+  'ON_HOLD',
+  'COMPLETED',
+  'ARCHIVED',
+] as const;
 
 export default function ProjectsPage(): React.ReactElement {
   const tProjects = useTranslations('projects');
   const tStatus = useTranslations('status');
   const tCommon = useTranslations('common');
+  const tErrors = useTranslations('errors');
   const format = useFormatter();
+  const user = useAuthStore((s) => s.user);
+  const queryClient = useQueryClient();
 
-  const [statusFilter, setStatusFilter] = React.useState<(typeof STATUS_FILTERS)[number]>('ALL');
+  const [statusFilter, setStatusFilter] =
+    React.useState<(typeof STATUS_FILTERS)[number]>('ALL');
   const [search, setSearch] = React.useState('');
   const [debouncedSearch, setDebouncedSearch] = React.useState('');
+
+  const [formOpen, setFormOpen] = React.useState(false);
+  const [editingProject, setEditingProject] =
+    React.useState<ProjectSummary | null>(null);
+  const [deletingProject, setDeletingProject] =
+    React.useState<ProjectSummary | null>(null);
 
   React.useEffect(() => {
     const timer = setTimeout(() => setDebouncedSearch(search.trim()), 250);
@@ -50,13 +80,163 @@ export default function ProjectsPage(): React.ReactElement {
       }),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (lastPage) =>
-      lastPage.meta.hasMore ? (lastPage.meta.nextCursor ?? undefined) : undefined,
+      lastPage.meta.hasMore
+        ? (lastPage.meta.nextCursor ?? undefined)
+        : undefined,
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (projectId: string) => projectsApi.remove(projectId),
+    onSuccess: () => {
+      toast.success(tProjects('deleteSuccess'));
+      setDeletingProject(null);
+      void queryClient.invalidateQueries({ queryKey: ['projects'] });
+      void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      void queryClient.invalidateQueries({ queryKey: ['audit-logs'] });
+    },
+    onError: (err) => {
+      toast.error(mapErrorToMessage(err, tErrors));
+    },
   });
 
   const items = React.useMemo(
     () => projectsQuery.data?.pages.flatMap((p) => p.data) ?? [],
     [projectsQuery.data],
   );
+
+  const canCreate = user?.role === 'SUPER_ADMIN';
+  const canEdit =
+    user?.role === 'SUPER_ADMIN' || user?.role === 'PROJECT_MANAGER';
+  const canDelete = user?.role === 'SUPER_ADMIN';
+
+  const columns = React.useMemo<ColumnDef<ProjectSummary>[]>(() => {
+    const base: ColumnDef<ProjectSummary>[] = [
+      {
+        accessorKey: 'code',
+        header: tProjects('columns.code'),
+        cell: ({ row }) => (
+          <Link
+            href={`/projects/${row.original.id}`}
+            className="font-mono text-xs font-semibold text-[var(--text-primary)] hover:underline"
+          >
+            {row.original.code}
+          </Link>
+        ),
+      },
+      {
+        accessorKey: 'name',
+        header: tProjects('columns.name'),
+        cell: ({ row }) => (
+          <div className="min-w-0 max-w-xs">
+            <Link
+              href={`/projects/${row.original.id}`}
+              className="block truncate font-medium text-[var(--text-primary)] hover:underline"
+            >
+              {row.original.name}
+            </Link>
+            {row.original.description && (
+              <p className="truncate text-xs text-[var(--text-secondary)]">
+                {row.original.description}
+              </p>
+            )}
+          </div>
+        ),
+      },
+      {
+        accessorKey: 'clientOrganization',
+        header: tProjects('columns.client'),
+        cell: ({ row }) => (
+          <span className="flex min-w-0 max-w-[12rem] items-center gap-1.5 text-xs text-[var(--text-secondary)]">
+            <Building2
+              className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]"
+              strokeWidth={1.75}
+              aria-hidden="true"
+            />
+            <span className="truncate">{row.original.clientOrganization}</span>
+          </span>
+        ),
+      },
+      {
+        accessorKey: 'status',
+        header: tProjects('columns.status'),
+        cell: ({ row }) => <StatusBadge status={row.original.status} />,
+      },
+      {
+        accessorKey: 'progressPercent',
+        header: tProjects('columns.progress'),
+        cell: ({ row }) => (
+          <div className="flex items-center gap-2">
+            <div className="h-1.5 w-16 overflow-hidden rounded-full bg-[var(--bg-subtle)]">
+              <div
+                className="h-full rounded-full bg-[var(--accent-brand)] transition-all"
+                style={{ width: `${row.original.progressPercent}%` }}
+              />
+            </div>
+            <span className="font-mono text-xs tabular-nums text-[var(--text-secondary)]">
+              {row.original.progressPercent}%
+            </span>
+          </div>
+        ),
+      },
+      {
+        accessorKey: 'updatedAt',
+        header: tProjects('columns.updatedAt'),
+        cell: ({ row }) => (
+          <span className="font-mono text-xs tabular-nums text-[var(--text-secondary)]">
+            {format.dateTime(new Date(row.original.updatedAt), {
+              dateStyle: 'medium',
+            })}
+          </span>
+        ),
+      },
+    ];
+
+    if (canEdit || canDelete) {
+      base.push({
+        id: 'actions',
+        header: tCommon('actions'),
+        enableSorting: false,
+        cell: ({ row }) => (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label={tCommon('actions')}
+              >
+                <MoreHorizontal className="h-4 w-4" strokeWidth={1.75} />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              {canEdit && (
+                <DropdownMenuItem
+                  onClick={() => {
+                    setEditingProject(row.original);
+                    setFormOpen(true);
+                  }}
+                >
+                  <Pencil className="mr-2 h-3.5 w-3.5" strokeWidth={1.75} />
+                  {tProjects('editProject')}
+                </DropdownMenuItem>
+              )}
+              {canDelete && (
+                <DropdownMenuItem
+                  className="text-rose-600 focus:text-rose-600"
+                  onClick={() => setDeletingProject(row.original)}
+                >
+                  <Trash2 className="mr-2 h-3.5 w-3.5" strokeWidth={1.75} />
+                  {tProjects('deleteProject')}
+                </DropdownMenuItem>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        ),
+      });
+    }
+
+    return base;
+  }, [canDelete, canEdit, format, tCommon, tProjects]);
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
@@ -69,6 +249,19 @@ export default function ProjectsPage(): React.ReactElement {
             {tProjects('subtitle')}
           </p>
         </div>
+
+        {canCreate && (
+          <Button
+            size="sm"
+            onClick={() => {
+              setEditingProject(null);
+              setFormOpen(true);
+            }}
+          >
+            <Plus className="mr-1.5 h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+            {tProjects('newProject')}
+          </Button>
+        )}
       </div>
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -117,77 +310,44 @@ export default function ProjectsPage(): React.ReactElement {
         </div>
       </div>
 
-      {projectsQuery.isLoading ? (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {Array.from({ length: 6 }).map((_, idx) => (
-            <Skeleton key={idx} className="h-44 w-full rounded-xl" />
-          ))}
-        </div>
-      ) : items.length === 0 ? (
-        <EmptyState
-          icon={FolderKanban}
-          title={tProjects('emptyTitle')}
-          description={tProjects('emptyDescription')}
-        />
-      ) : (
-        <>
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {items.map((project, index) => (
-              <motion.div
-                key={project.id}
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{
-                  duration: 0.2,
-                  delay: Math.min(index, 6) * 0.03,
-                  ease: BENTO_EASE,
-                }}
-              >
-                <Link href={`/projects/${project.id}`} className="block h-full">
-                  <Card className="h-full transition-colors hover:border-[var(--border-strong)]">
-                    <CardHeader className="space-y-2">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-mono text-xs font-medium text-[var(--text-secondary)]">
-                          {project.code}
-                        </span>
-                        <StatusBadge status={project.status} />
-                      </div>
-                      <CardTitle className="truncate">{project.name}</CardTitle>
-                      <CardDescription className="line-clamp-2">
-                        {project.description ?? project.clientOrganization}
-                      </CardDescription>
-                    </CardHeader>
-                    <CardContent className="flex items-center justify-between gap-2 pt-0 text-xs text-[var(--text-secondary)]">
-                      <span className="flex min-w-0 items-center gap-1.5 truncate">
-                        <Building2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-                        <span className="truncate">{project.clientOrganization}</span>
-                      </span>
-                      <span className="inline-flex shrink-0 items-center gap-1 font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
-                        {format.dateTime(new Date(project.updatedAt), {
-                          dateStyle: 'short',
-                        })}
-                        <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-                      </span>
-                    </CardContent>
-                  </Card>
-                </Link>
-              </motion.div>
-            ))}
-          </div>
+      <DataTable
+        columns={columns}
+        data={items}
+        isLoading={projectsQuery.isLoading}
+        isError={projectsQuery.isError}
+        onRetry={() => void projectsQuery.refetch()}
+        emptyTitle={tProjects('emptyTitle')}
+        emptyDescription={tProjects('emptyDescription')}
+        hasMore={projectsQuery.hasNextPage}
+        isLoadingMore={projectsQuery.isFetchingNextPage}
+        onLoadMore={() => void projectsQuery.fetchNextPage()}
+      />
 
-          {projectsQuery.hasNextPage && (
-            <div className="text-center">
-              <Button
-                variant="outline"
-                isLoading={projectsQuery.isFetchingNextPage}
-                onClick={() => void projectsQuery.fetchNextPage()}
-              >
-                {tCommon('loadMore')}
-              </Button>
-            </div>
-          )}
-        </>
-      )}
+      <ProjectFormModal
+        open={formOpen}
+        onOpenChange={setFormOpen}
+        project={editingProject}
+      />
+
+      <ConfirmDialog
+        open={deletingProject !== null}
+        onOpenChange={(next) => {
+          if (!next && !deleteMutation.isPending) {
+            setDeletingProject(null);
+          }
+        }}
+        title={tProjects('deleteConfirmTitle')}
+        description={tProjects('deleteConfirmDescription', {
+          name: deletingProject?.name ?? '',
+        })}
+        variant="destructive"
+        isLoading={deleteMutation.isPending}
+        onConfirm={async () => {
+          if (deletingProject) {
+            await deleteMutation.mutateAsync(deletingProject.id);
+          }
+        }}
+      />
     </div>
   );
 }
