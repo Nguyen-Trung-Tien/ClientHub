@@ -1,0 +1,46 @@
+{
+  "vi": {
+    "errors": {
+      "AUTH_INVALID_CREDENTIALS": "Email hoặc mật khẩu không chính xác.",
+      "AUTH_ACCOUNT_SUSPENDED": "Tài khoản của bạn đã bị khóa.",
+      "AUTH_TOKEN_EXPIRED": "Phiên đăng nhập đã hết hạn, vui lòng thử lại.",
+      "AUTH_TOKEN_REUSED": "Phát hiện truy cập bất thường, vui lòng đăng nhập lại.",
+      "AUTH_INVITE_INVALID": "Liên kết mời không hợp lệ hoặc đã hết hạn.",
+      "FORBIDDEN_ROLE": "Bạn không có quyền thực hiện thao tác này.",
+      "FORBIDDEN_PROJECT_ACCESS": "Bạn không thuộc dự án này.",
+      "FORBIDDEN_DELIVERABLE_VISIBILITY": "Hạng mục bàn giao này chưa được mở cho khách hàng.",
+      "VALIDATION_FAILED": "Dữ liệu nhập vào chưa hợp lệ.",
+      "RESOURCE_NOT_FOUND": "Không tìm thấy dữ liệu yêu cầu.",
+      "RESOURCE_CONFLICT": "Dữ liệu bị trùng lặp với bản ghi hiện có.",
+      "DELIVERABLE_INVALID_TRANSITION": "Không thể chuyển sang trạng thái này.",
+      "DELIVERABLE_LOCKED": "Hạng mục đã được phê duyệt và khóa chỉnh sửa.",
+      "DELIVERABLE_EMPTY_CONTENT": "Vui lòng đính kèm tệp hoặc ghi chú phát hành trước khi gửi duyệt.",
+      "FILE_TYPE_NOT_ALLOWED": "Định dạng tệp không được hỗ trợ.",
+      "FILE_TOO_LARGE": "Dung lượng tệp vượt quá giới hạn 25MB.",
+      "RATE_LIMIT_EXCEEDED": "Bạn thao tác quá nhanh, vui lòng thử lại sau ít phút.",
+      "INTERNAL_SERVER_ERROR": "Đã xảy ra lỗi hệ thống, vui lòng thử lại."
+    }
+  },
+  "en": {
+    "errors": {
+      "AUTH_INVALID_CREDENTIALS": "Invalid email or password.",
+      "AUTH_ACCOUNT_SUSPENDED": "Your account has been suspended.",
+      "AUTH_TOKEN_EXPIRED": "Your session has expired. Please try again.",
+      "AUTH_TOKEN_REUSED": "Suspicious session activity detected. Please sign in again.",
+      "AUTH_INVITE_INVALID": "Invitation token is invalid or has expired.",
+      "FORBIDDEN_ROLE": "You do not have permission to perform this action.",
+      "FORBIDDEN_PROJECT_ACCESS": "You do not have access to this project.",
+      "FORBIDDEN_DELIVERABLE_VISIBILITY": "This deliverable is not yet visible to clients.",
+      "VALIDATION_FAILED": "The submitted data is invalid.",
+      "RESOURCE_NOT_FOUND": "The requested resource was not found.",
+      "RESOURCE_CONFLICT": "A resource with this identifier already exists.",
+      "DELIVERABLE_INVALID_TRANSITION": "Invalid deliverable status transition.",
+      "DELIVERABLE_LOCKED": "This deliverable is approved and locked from edits.",
+      "DELIVERABLE_EMPTY_CONTENT": "Please attach at least one file or add release notes before submitting.",
+      "FILE_TYPE_NOT_ALLOWED": "This file type is not allowed.",
+      "FILE_TOO_LARGE": "File size exceeds the 25MB limit.",
+      "RATE_LIMIT_EXCEEDED": "Too many requests. Please wait a moment and try again.",
+      "INTERNAL_SERVER_ERROR": "An unexpected error occurred. Please try again."
+    }
+  }
+}
